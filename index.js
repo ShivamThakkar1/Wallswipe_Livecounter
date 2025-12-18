@@ -24,6 +24,7 @@ const BotDataSchema = new mongoose.Schema({
   goal: { type: Number, default: 1000 },
   autoIncrement: { type: Number, default: 0 }, // 0 means disabled
   pinnedMessageId: { type: Number, default: null },
+  lastMessageText: { type: String, default: '' }, // Track last message to avoid duplicate updates
   lastUpdated: { type: Date, default: Date.now }
 });
 
@@ -118,18 +119,39 @@ async function updatePinnedMessage() {
     
     const messageText = generateMessage(data.liveSubs, data.goal);
     
+    // Skip update if message text hasn't changed
+    if (data.lastMessageText === messageText && data.pinnedMessageId) {
+      console.log('Message unchanged, skipping update');
+      return;
+    }
+    
     if (data.pinnedMessageId) {
       // Edit existing message
-      await bot.editMessageText(messageText, {
-        chat_id: CHANNEL_ID,
-        message_id: data.pinnedMessageId
-      });
+      try {
+        await bot.editMessageText(messageText, {
+          chat_id: CHANNEL_ID,
+          message_id: data.pinnedMessageId
+        });
+        data.lastMessageText = messageText;
+        await data.save();
+      } catch (error) {
+        // If editing fails (message deleted), create new one
+        if (error.response && error.response.body && error.response.body.description.includes('message to edit not found')) {
+          console.log('Pinned message not found, creating new one');
+          data.pinnedMessageId = null;
+          await updatePinnedMessage();
+        } else if (!error.response || !error.response.body || !error.response.body.description.includes('message is not modified')) {
+          // Only throw if it's not the "not modified" error
+          throw error;
+        }
+      }
     } else {
       // Send new message and pin it
       const message = await bot.sendMessage(CHANNEL_ID, messageText);
       await bot.pinChatMessage(CHANNEL_ID, message.message_id, { disable_notification: true });
       
       data.pinnedMessageId = message.message_id;
+      data.lastMessageText = messageText;
       await data.save();
     }
     
