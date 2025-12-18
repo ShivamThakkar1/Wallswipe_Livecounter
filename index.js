@@ -66,7 +66,7 @@ async function getBotData() {
   if (!data) {
     // Get initial subscriber count
     try {
-      const chatMember = await bot.getChatMembersCount(CHANNEL_ID);
+      const chatMember = await bot.getChatMemberCount(CHANNEL_ID);
       data = new BotData({
         channelId: CHANNEL_ID,
         liveSubs: chatMember,
@@ -288,7 +288,7 @@ bot.onText(/\/sync/, async (msg) => {
   }
   
   try {
-    const actualCount = await bot.getChatMembersCount(CHANNEL_ID);
+    const actualCount = await bot.getChatMemberCount(CHANNEL_ID);
     const data = await getBotData();
     
     data.liveSubs = actualCount;
