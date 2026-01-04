@@ -69,7 +69,7 @@ function generateMessage(liveSubs, goal, previousGoal) {
   const progressBar = generateProgressBar(liveSubs, goal, previousGoal);
   const goalFormatted = formatNumber(goal);
   
-  return `⟦ ⏳ ${left} Left | 📈 Live Subs ${liveSubs} ${progressBar} ${goalFormatted} 🎯 ⟧`;
+  return `⟦⏳ ${left} Left | 📈 Live Subs ${liveSubs} ${progressBar} ${goalFormatted} 🎯⟧`;
 }
 
 // Initialize or get bot data
